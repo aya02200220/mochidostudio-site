@@ -53,6 +53,7 @@ a:focus-visible { outline: 3px solid var(--accent); outline-offset: 5px; border-
 .site-header nav { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; font-size: .875rem; }
 .site-header nav a { color: var(--ink); text-decoration: none; padding-block: 8px; }
 .site-header nav a:hover, .site-header nav a[aria-current="page"] { color: var(--accent); }
+.site-header nav .lang-switch { padding: 2px 11px; border: 1px solid var(--line); border-radius: 999px; font-size: .75rem; }
 .skip-link { position: absolute; top: 8px; left: 12px; z-index: 5; padding: 10px 18px; background: var(--card); transform: translateY(-160%); }
 .skip-link:focus { transform: translateY(0); }
 main { padding: 48px 0 72px; }

@@ -5,8 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mochido Studio — 毎日をちょっと楽しくする iPhone アプリ</title>
 <meta name="description" content="Mochido Studio は、毎日をちょっと便利にする iPhone アプリをつくるスタジオです。">
+<script>(function(){var s;try{s=localStorage.getItem('lang')}catch(e){}if(s==='ja'||/bot|crawl|spider|slurp|preview/i.test(navigator.userAgent))return;var l=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'ja'];if(s==='en'||!l.some(function(x){return /^ja\b/i.test(x)}))location.replace('/en'+location.pathname+location.search+location.hash)})();</script>
 <meta name="theme-color" content="#110d12">
 <link rel="canonical" href="https://mochidostudio.com/">
+<link rel="alternate" hreflang="ja" href="https://mochidostudio.com/">
+<link rel="alternate" hreflang="en" href="https://mochidostudio.com/en/">
+<link rel="alternate" hreflang="x-default" href="https://mochidostudio.com/en/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
@@ -35,8 +39,9 @@
   <a class="brand" href="/"><i aria-hidden="true"></i>Mochido Studio</a>
   <nav aria-label="メインナビゲーション">
     <a href="#apps">Apps</a>
-    <a href="#studio">Studio</a>
+    <a class="nav-studio" href="#studio">Studio</a>
     <a href="#hello">Contact</a>
+    <a class="lang-switch" href="/en/" data-lang="en" hreflang="en" lang="en">EN</a>
   </nav>
 </header>
 
@@ -225,6 +230,7 @@
 </footer>
 
 <script type="module" src="/assets/home.js"></script>
+<script src="/assets/lang.js" defer></script>
 <script>
 document.querySelectorAll('[data-copy]').forEach(function (b) {
   b.addEventListener('click', function () {

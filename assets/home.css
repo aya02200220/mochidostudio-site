@@ -31,6 +31,8 @@ a { color: inherit; }
 .site-header nav { display: flex; gap: clamp(18px, 3vw, 32px); font-family: var(--en); font-size: 14px; font-weight: 500; }
 .site-header nav a { text-decoration: none; color: #e9dde3; opacity: .82; transition: opacity .2s; }
 .site-header nav a:hover { opacity: 1; }
+.site-header nav .lang-switch { padding: 3px 11px; border: 1px solid var(--line-2); border-radius: 999px; font-size: 12px; opacity: 1; }
+.site-header nav .lang-switch:hover { border-color: var(--pink); color: var(--pink); }
 
 /* ---------- lab (scroll story) ---------- */
 .lab { position: relative; height: 640vh; }
@@ -77,6 +79,7 @@ a { color: inherit; }
 .cap.is-on { opacity: 1; transform: none; }
 .cap-last { pointer-events: auto; }
 .cap-first { max-width: 560px; }
+html[lang="en"] .cap-first { max-width: 700px; }
 .cap-first h1 { margin: 0 0 18px; font-size: inherit; line-height: inherit; letter-spacing: inherit; }
 .cap .nb { display: inline-block; }
 .cap-first p { margin: 0; max-width: 400px; font-size: 15px; font-weight: 400; line-height: 1.8; letter-spacing: 0; color: var(--sub); }
@@ -233,6 +236,7 @@ a { color: inherit; }
 }
 @media (max-width: 640px) {
   .site-header nav { gap: 16px; font-size: 13px; }
+  .site-header nav .nav-studio { display: none; }
   .hud-steps { top: 74px; width: auto; right: var(--gutter); padding: 10px 12px; }
   .hud-file { margin-bottom: 8px; }
   .hud-steps ol { grid-template-columns: repeat(5, 1fr); gap: 6px; }
