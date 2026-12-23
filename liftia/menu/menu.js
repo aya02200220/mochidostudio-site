@@ -2,9 +2,10 @@
 //
 // 中身の形はアプリの WorkoutLog/Models/Sharing/SharedMenuPayload.swift が正。
 //   <中身> = 短い JSON → raw DEFLATE → base64url（= なし）。先頭の "1." が版。
+// 見た目はアプリのメニュー詳細（写真の見出し → 数字のパネル → 種目カード＋セット表）に合わせる。
 // ⚠️ 中身は他人が作れる。必ず textContent で入れる（innerHTML を使わない）。上限も付ける。
-// ⚠️ どこにも送らない（解析タグ・外部の読み込みを足さない）。種目名は同じ場所の exercise-names.json
-//    （WorkoutLog/Tools/generate_shared_menu_names.py の出力）から引く。
+// ⚠️ どこにも送らない（解析タグ・外部の読み込みを足さない）。種目名・写真・筋肉名は同じ場所の
+//    exercise-names.json / art/ / photos/（WorkoutLog/Tools/generate_shared_menu_names.py の出力）から引く。
 (function () {
   'use strict';
 
@@ -13,45 +14,56 @@
   var MAX_ITEMS = 60;
   var MAX_SETS = 40;
   var VERSION = 1;
+  var BASE = '/liftia/menu/';
+
+  // アプリの MuscleDisplayCategory.init(_ id:) と同じ寄せ方（自作種目の筋肉に使う）
+  var MUSCLE_FROM_ID = {
+    chest: 'chest', upperChest: 'chest', shoulders: 'shoulders', frontDeltoid: 'shoulders', sideDeltoid: 'shoulders',
+    rearDeltoid: 'shoulders', lats: 'lats', rhomboids: 'upperBack', traps: 'traps', lowerBack: 'lowerBack',
+    biceps: 'biceps', triceps: 'triceps', forearms: 'forearms', abs: 'abs', obliques: 'obliques', glutes: 'glutes',
+    glutesMedius: 'glutes', quadriceps: 'quads', hamstrings: 'hamstrings', adductors: 'adductors',
+    abductors: 'abductors', hipFlexors: 'hipFlexors', calves: 'calves'
+  };
 
   var lang = (navigator.languages && navigator.languages[0]) || navigator.language || 'ja';
   var ja = /^ja\b/i.test(lang);
   var T = ja ? {
-    pageTitle: 'Liftia のメニュー', untitled: '共有されたメニュー',
-    openApp: 'アプリで開く', appStore: 'App Store（準備中）',
-    hint: 'アプリが開かないときは「アプリで開く」を押してください。',
-    exercises: function (n) { return n + ' 種目'; }, sets: function (n) { return n + ' セット'; },
-    weightsOn: '重量あり', weightsOff: '重量なし（アプリで開くと、あなたの記録と設定から入ります）',
+    pageTitle: 'Liftia のメニュー', untitled: '共有されたメニュー', shared: '共有されたメニュー',
+    openApp: 'アプリで開く', storeNote: 'App Store で近日公開',
+    exercises: '種目', sets: 'セット', volume: '総重量',
+    setsCount: function (n) { return n + ' セット'; },
+    weightsOff: '重量は入っていません。アプリで開くと、あなたの記録と設定から入ります。',
     superset: 'スーパーセット', circuit: 'サーキット', rounds: function (n) { return n + ' 周'; },
-    rest: function (t) { return '休憩 ' + t; }, restOff: '休憩なし',
-    reps: function (n) { return n + ' 回'; }, perHand: '片手', rpe: 'RPE',
-    types: { warmup: 'ウォームアップ', drop: 'ドロップ', failure: '限界', cooldown: 'クールダウン' },
-    sides: { left: '左', right: '右', bilateral: '両側' },
+    cols: { set: 'セット', rest: 'レスト', weight: '重量', reps: '回数', duration: '時間', distance: '距離', speed: '速度', rpe: 'RPE' },
+    perHand: '片手', custom: '自作種目', storeBadge: 'Liftia ストア',
+    kinds: { warmup: 'W', drop: 'D', failure: 'F', cooldown: 'C' },
+    kindNames: { warmup: 'ウォームアップ', drop: 'ドロップ', failure: '限界', cooldown: 'クールダウン' },
     store: 'Liftia ストアのメニューです。アプリで開くと、ストアのこのメニューが開きます。',
-    custom: '自作種目', broken: 'リンクが途中で切れているか、壊れています。送った人にもう一度共有してもらってください。',
+    broken: 'リンクが途中で切れているか、壊れています。送った人にもう一度共有してもらってください。',
     large: 'このメニューは大きすぎて表示できません。',
     update: 'このメニューは新しいバージョンの Liftia で作られています。ページを再読み込みするか、アプリで開いてください。',
     unsupported: 'このブラウザではメニューを表示できません。「アプリで開く」を押してください。',
     empty: 'メニューの中身がありません。共有されたリンクをもう一度開いてください。',
+    paren: function (s) { return '（' + s + '）'; },
     equipment: { barbell: 'バーベル', dumbbell: 'ダンベル', machine: 'マシン', cable: 'ケーブル', bodyweight: '自重', band: 'バンド', kettlebell: 'ケトルベル', smithMachine: 'スミスマシン', cardio: '有酸素', other: 'その他' }
   } : {
-    pageTitle: 'Liftia template', untitled: 'Shared Template',
-    openApp: 'Open in App', appStore: 'App Store (coming soon)',
-    hint: "If the app doesn't open, tap “Open in App”.",
-    exercises: function (n) { return n + (n === 1 ? ' exercise' : ' exercises'); },
-    sets: function (n) { return n + (n === 1 ? ' set' : ' sets'); },
-    weightsOn: 'Weights included', weightsOff: "Weights not included (the app fills them in from your records and settings)",
+    pageTitle: 'Liftia template', untitled: 'Shared Template', shared: 'Shared template',
+    openApp: 'Open in Liftia', storeNote: 'Coming soon to the App Store',
+    exercises: 'exercises', sets: 'sets', volume: 'volume',
+    setsCount: function (n) { return n + (n === 1 ? ' set' : ' sets'); },
+    weightsOff: 'Weights aren’t included. Open it in the app to fill them in from your records and settings.',
     superset: 'Superset', circuit: 'Circuit', rounds: function (n) { return n + (n === 1 ? ' round' : ' rounds'); },
-    rest: function (t) { return 'Rest ' + t; }, restOff: 'No rest',
-    reps: function (n) { return n + (n === 1 ? ' rep' : ' reps'); }, perHand: 'each', rpe: 'RPE',
-    types: { warmup: 'Warm-up', drop: 'Drop', failure: 'Failure', cooldown: 'Cool-down' },
-    sides: { left: 'Left', right: 'Right', bilateral: 'Both' },
+    cols: { set: 'SET', rest: 'REST', weight: 'WEIGHT', reps: 'REPS', duration: 'TIME', distance: 'DIST', speed: 'SPEED', rpe: 'RPE' },
+    perHand: 'each', custom: 'Custom exercise', storeBadge: 'Liftia Store',
+    kinds: { warmup: 'W', drop: 'D', failure: 'F', cooldown: 'C' },
+    kindNames: { warmup: 'Warm-up', drop: 'Drop', failure: 'Failure', cooldown: 'Cool-down' },
     store: 'This is a template from the Liftia Store. Open it in the app to see it in the Store.',
-    custom: 'Custom exercise', broken: 'The link may be cut off or broken. Ask the sender to share it again.',
+    broken: 'The link may be cut off or broken. Ask the sender to share it again.',
     large: 'This template is too large to show.',
     update: 'This template was made with a newer version of Liftia. Reload the page or open it in the app.',
-    unsupported: "This browser can't show the template. Tap “Open in App”.",
+    unsupported: "This browser can't show the template. Tap “Open in Liftia”.",
     empty: 'This template is empty. Open the shared link again.',
+    paren: function (s) { return ' (' + s + ')'; },
     equipment: { barbell: 'Barbell', dumbbell: 'Dumbbell', machine: 'Machine', cable: 'Cable', bodyweight: 'Bodyweight', band: 'Band', kettlebell: 'Kettlebell', smithMachine: 'Smith', cardio: 'Cardio', other: 'Other' }
   };
 
@@ -64,13 +76,14 @@
   }
   function str(v, max) { return typeof v === 'string' ? v.slice(0, max || 120) : ''; }
   function num(v) { return typeof v === 'number' && isFinite(v) ? v : null; }
+  function safeName(v) { return typeof v === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(v) ? v : null; }
 
   document.documentElement.lang = ja ? 'ja' : 'en';
-  document.title = T.pageTitle + ' | Mochido Studio';
+  document.title = T.pageTitle;
   $('title').textContent = T.pageTitle;
+  $('topbar-note').textContent = T.shared;
   $('open-app').textContent = T.openApp;
-  $('app-store').textContent = T.appStore;
-  $('hint').textContent = T.hint;
+  $('store-note').textContent = T.storeNote;
 
   function fail(message) {
     var n = $('notice');
@@ -115,65 +128,185 @@
     var version = parseInt(fragment.slice(0, dot), 10);
     if (!(version > 0)) throw new Error('broken');
     if (version > VERSION) throw new Error('update');
-    var json = await inflate(base64url(fragment.slice(dot + 1)));
-    var payload = JSON.parse(json);
+    var payload = JSON.parse(await inflate(base64url(fragment.slice(dot + 1))));
     if (!payload || typeof payload !== 'object') throw new Error('broken');
     return payload;
   }
 
   // MARK: 表示用
 
-  function weightText(grams, unit, meaning, assisted) {
-    var total = num(grams);
-    if (total === null) return null;
-    var perHand = meaning === 'perHand';
-    var shown = perHand ? total / 2 : total;
-    var value = unit === 'lb' ? shown / 453.59237 : shown / 1000;
-    var rounded = Math.round(value * 100) / 100;
-    var text = (assisted && rounded > 0 ? '−' : '') + rounded + ' ' + (unit === 'lb' ? 'lb' : 'kg');
-    return perHand ? (ja ? T.perHand + ' ' + text : text + ' ' + T.perHand) : text;
+  function trimNumber(v, digits) {
+    var f = Math.pow(10, digits);
+    return String(Math.round(v * f) / f);
   }
 
   function clock(seconds) {
     var s = Math.max(0, Math.round(seconds));
     var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
     var pad = function (n) { return (n < 10 ? '0' : '') + n; };
-    return h > 0 ? h + ':' + pad(m) + ':' + pad(r) : m + ':' + pad(r);
+    return h > 0 ? h + ':' + pad(m) + ':' + pad(r) : pad(m) + ':' + pad(r);
   }
 
-  function exerciseName(item, names, customs) {
-    var custom = str(item.n);
-    if (custom) return custom;
-    var id = str(item.id, 40).toUpperCase();
-    var c = customs[id];
-    if (c) return ja && c.nj ? str(c.nj) : str(c.n);
-    var entry = names && names.x && names.x[id];
-    if (!entry) return '—';
-    var byEquipment = entry.e && entry.e[item.e];
-    var pair = byEquipment || entry.n;
-    return pair ? str(pair[ja ? 1 : 0]) : '—';
+  function entryFor(item, names) {
+    return (names && names.x && names.x[str(item.id, 40).toUpperCase()]) || null;
   }
 
-  function isAssisted(item, names) {
-    var entry = names && names.x && names.x[str(item.id, 40).toUpperCase()];
-    return !!(entry && entry.a && entry.a.indexOf(item.e) >= 0);
+  // アプリの WorkoutItem.titleWithEquipment と同じ決め方。
+  function exerciseTitle(item, entry, custom) {
+    var given = str(item.n).trim();
+    if (given) return given;                               // 名前を付け直した種目はそのまま
+    var specific = entry && entry.e && entry.e[item.e];
+    if (specific) return str(specific[ja ? 1 : 0]);        // 器具ごとの呼び名
+    var base = custom ? (ja && custom.nj ? str(custom.nj) : str(custom.n))
+                      : (entry ? str(entry.n[ja ? 1 : 0]) : '—');
+    if (item.e === 'cardio') return base;                  // 有酸素は器具を添えない
+    var equipment = T.equipment[item.e] || '';
+    if (!equipment || base.toLowerCase().indexOf(equipment.toLowerCase()) >= 0) return base;
+    return base + T.paren(equipment);
   }
 
-  function setLine(set, item, assisted) {
-    // 重量と回数は「60 kg × 8 回」、それ以外は「 · 」でつなぐ。
-    var head = [];
-    var w = weightText(set.w, item.wu, item.wm, assisted);
-    if (w) head.push(w);
-    if (num(set.r) !== null && (item.f || []).indexOf('reps') >= 0) head.push(T.reps(set.r));
-    var parts = head.length ? [head.join(' × ')] : [];
-    if (num(set.du) !== null && set.du > 0) parts.push(clock(set.du));
-    if (num(set.d) !== null && set.d > 0) parts.push(set.d + ' ' + (item.du === 'mi' ? 'mi' : 'km'));
-    if (num(set.sp) !== null && set.sp > 0) parts.push(set.sp + ' ' + (item.su === 'mph' ? 'mph' : 'km/h'));
-    if (num(set.rpe) !== null && set.rpe > 0) parts.push(T.rpe + ' ' + set.rpe);
-    return parts.join(' · ') || '—';
+  function muscleLine(entry, custom, names) {
+    var keys = [];
+    if (entry && Array.isArray(entry.m)) keys = entry.m;
+    else if (custom && Array.isArray(custom.pm)) {
+      custom.pm.forEach(function (m) { var k = MUSCLE_FROM_ID[m]; if (k && keys.indexOf(k) < 0) keys.push(k); });
+    }
+    var mu = (names && names.mu) || {};
+    return keys.map(function (k) { return mu[k] ? mu[k][ja ? 1 : 0] : ''; }).filter(Boolean).slice(0, 4).join(' / ');
+  }
+
+  function artName(item, entry) {
+    var name = entry && entry.i && safeName(entry.i[item.e]);
+    return name || 'exercise-default-female';
+  }
+
+  function columnsFor(item) {
+    var fields = Array.isArray(item.f) ? item.f : [];
+    return ['weight', 'reps', 'duration', 'distance', 'speed', 'rpe'].filter(function (f) { return fields.indexOf(f) >= 0; });
+  }
+
+  function weightCell(set, item, assisted) {
+    var grams = num(set.w);
+    if (grams === null) return { value: '—' };
+    var perHand = item.wm === 'perHand';
+    var shown = perHand ? grams / 2 : grams;
+    var lb = item.wu === 'lb';
+    var value = lb ? shown / 453.59237 : shown / 1000;
+    var text = trimNumber(value, lb ? 1 : 2);
+    return { value: (assisted && value > 0 ? '−' : '') + text, unit: (lb ? 'lb' : 'kg') + (perHand ? ' ' + T.perHand : '') };
+  }
+
+  function cell(column, set, item, assisted) {
+    switch (column) {
+      case 'weight': return weightCell(set, item, assisted);
+      case 'reps': return { value: num(set.r) !== null ? String(set.r) : '—' };
+      case 'duration': return { value: num(set.du) !== null ? clock(set.du) : '—' };
+      case 'distance': return num(set.d) !== null ? { value: trimNumber(set.d, 2), unit: item.du === 'mi' ? 'mi' : 'km' } : { value: '—' };
+      case 'speed': return num(set.sp) !== null ? { value: trimNumber(set.sp, 1), unit: item.su === 'mph' ? 'mph' : 'km/h' } : { value: '—' };
+      case 'rpe': return { value: num(set.rpe) !== null ? trimNumber(set.rpe, 1) : '—' };
+    }
+    return { value: '—' };
   }
 
   // MARK: 描画
+
+  function renderHero(payload, names) {
+    var photo = safeName(payload.im);
+    if (photo && names && Array.isArray(names.ph) && names.ph.indexOf(photo) >= 0) {
+      $('hero-art').style.backgroundImage = 'url("' + BASE + 'photos/' + photo + '.webp")';
+    } else if (typeof payload.c === 'string' && /^#?[0-9A-Fa-f]{6}$/.test(payload.c)) {
+      var hex = payload.c.charAt(0) === '#' ? payload.c : '#' + payload.c;
+      $('hero').style.background = 'linear-gradient(135deg, ' + hex + ', #14142b)';
+    }
+  }
+
+  function renderStats(stats, payload) {
+    var root = $('stats');
+    var cells = [[stats.items, T.exercises], [stats.sets, T.sets]];
+    if (payload.w && stats.volume > 0) cells.push([Math.round(stats.volume).toLocaleString() + ' kg', T.volume]);
+    cells.forEach(function (c) {
+      var box = el('div', 'stat');
+      box.appendChild(el('div', 'stat-value num', c[0]));
+      box.appendChild(el('div', 'stat-label', c[1]));
+      root.appendChild(box);
+    });
+    root.hidden = false;
+    if (!payload.w) {
+      $('weights-note').textContent = T.weightsOff;
+      $('weights-note').hidden = false;
+    }
+  }
+
+  function renderCard(item, names, customs, stats) {
+    var entry = entryFor(item, names);
+    var custom = customs[str(item.id, 40).toUpperCase()] || null;
+    var assisted = !!(entry && entry.a && entry.a.indexOf(item.e) >= 0);
+    var sets = (Array.isArray(item.s) ? item.s : []).slice(0, MAX_SETS).filter(Boolean);
+    var columns = columnsFor(item);
+    var restOff = !item.rs || item.rs.off;
+
+    var card = el('details', 'card');
+    card.open = true;
+    var summary = el('summary');
+    var thumb = el('div', 'thumb');
+    var img = el('img');
+    img.alt = '';
+    img.loading = 'lazy';
+    img.src = BASE + 'art/' + artName(item, entry) + '.webp';
+    img.onerror = function () { img.onerror = null; img.src = BASE + 'art/exercise-default-female.webp'; };
+    thumb.appendChild(img);
+    summary.appendChild(thumb);
+
+    var text = el('div', 'card-text');
+    var muscles = muscleLine(entry, custom, names);
+    if (muscles) text.appendChild(el('p', 'muscles', muscles));
+    text.appendChild(el('h2', null, exerciseTitle(item, entry, custom)));
+    if (custom) text.appendChild(el('p', 'card-sub', T.custom));
+    var foot = el('div', 'card-foot');
+    foot.appendChild(el('span', 'sets-count', T.setsCount(sets.length)));
+    foot.appendChild(el('span', 'chevron'));
+    text.appendChild(foot);
+    summary.appendChild(text);
+    card.appendChild(summary);
+
+    // セット表：セット / レスト / 記録項目（アプリのメニュー詳細と同じ並び。「前回」は自分の記録なので出さない）
+    var template = ['44px'].concat(restOff ? [] : ['64px']).concat(columns.map(function () { return '1fr'; })).join(' ');
+    var table = el('div', 'table');
+    var head = el('div', 'row head');
+    head.style.gridTemplateColumns = template;
+    head.appendChild(el('span', null, T.cols.set));
+    if (!restOff) head.appendChild(el('span', null, T.cols.rest));
+    columns.forEach(function (c) { head.appendChild(el('span', null, T.cols[c])); });
+    table.appendChild(head);
+
+    sets.forEach(function (set, index) {
+      var row = el('div', 'row');
+      row.style.gridTemplateColumns = template;
+      var no = el('span');
+      no.appendChild(el('span', 'set-no num', index + 1));
+      if (T.kinds[set.k]) {
+        var kind = el('span', 'set-kind', T.kinds[set.k]);
+        kind.title = T.kindNames[set.k];
+        no.appendChild(kind);
+      }
+      row.appendChild(no);
+      if (!restOff) row.appendChild(el('span', 'rest num', num(set.t) !== null ? clock(set.t) : clock(num(item.rs.s) || 0)));
+      columns.forEach(function (c) {
+        var v = cell(c, set, item, assisted);
+        var box = el('span');
+        box.appendChild(el('span', 'val num', v.value));
+        if (v.unit) box.appendChild(el('span', 'unit', v.unit));
+        row.appendChild(box);
+      });
+      table.appendChild(row);
+
+      stats.sets++;
+      // 総重量：アプリと同じく本番セットだけ・アシストは数えない
+      if (!assisted && set.k !== 'warmup' && num(set.w) !== null && num(set.r) !== null) stats.volume += set.w / 1000 * set.r;
+    });
+    card.appendChild(table);
+    return card;
+  }
 
   function render(payload, names) {
     var blocks = Array.isArray(payload.b) ? payload.b : [];
@@ -185,50 +318,29 @@
     var title = str(payload.t, 60) || T.untitled;
     $('title').textContent = title;
     document.title = title + ' | Liftia';
+    renderHero(payload, names);
 
-    var itemCount = 0, setCount = 0;
+    var stats = { items: 0, sets: 0, volume: 0 };
     var root = $('blocks');
     blocks.forEach(function (block) {
       if (!block || !Array.isArray(block.i)) return;
-      var wrap = el('section', 'block' + (block.k === 'ss' || block.k === 'c' ? ' superset' : ''));
-      if (block.k === 'ss' || block.k === 'c') {
+      var linked = (block.k === 'ss' || block.k === 'c') && block.i.length > 1;
+      var group = el('section', 'group' + (linked ? ' linked' : ''));
+      if (linked) {
         var label = block.k === 'ss' ? T.superset : T.circuit;
         if (num(block.r) !== null && block.r > 1) label += ' · ' + T.rounds(block.r);
-        wrap.appendChild(el('span', 'block-label', label));
+        group.appendChild(el('div', 'group-label', label));
       }
       block.i.forEach(function (item) {
-        if (!item || itemCount >= MAX_ITEMS) return;
-        itemCount++;
-        var card = el('article', 'ex');
-        card.appendChild(el('h2', null, exerciseName(item, names, customs)));
-
-        var sub = [T.equipment[item.e] || ''];
-        if (customs[str(item.id, 40).toUpperCase()]) sub.push(T.custom);
-        if (item.rs && num(item.rs.s) !== null) sub.push(item.rs.off ? T.restOff : T.rest(clock(item.rs.s)));
-        card.appendChild(el('p', 'ex-sub', sub.filter(Boolean).join(' · ')));
-
-        var list = el('ol', 'sets');
-        var assisted = isAssisted(item, names);
-        (Array.isArray(item.s) ? item.s : []).slice(0, MAX_SETS).forEach(function (set, index) {
-          if (!set) return;
-          setCount++;
-          var li = el('li');
-          li.appendChild(el('span', 'set-no', index + 1));
-          var tags = [];
-          if (T.types[set.k]) tags.push(T.types[set.k]);
-          if (T.sides[set.sd]) tags.push(T.sides[set.sd]);
-          if (tags.length) li.appendChild(el('span', 'set-tag', tags.join(' · ')));
-          li.appendChild(el('span', 'set-val', setLine(set, item, assisted)));
-          list.appendChild(li);
-        });
-        card.appendChild(list);
-        wrap.appendChild(card);
+        if (!item || stats.items >= MAX_ITEMS) return;
+        stats.items++;
+        group.appendChild(renderCard(item, names, customs, stats));
       });
-      root.appendChild(wrap);
+      root.appendChild(group);
     });
 
-    if (itemCount === 0) { fail(T.empty); return; }
-    $('meta').textContent = [T.exercises(itemCount), T.sets(setCount), payload.w ? T.weightsOn : T.weightsOff].join(' · ');
+    if (stats.items === 0) { fail(T.empty); return; }
+    renderStats(stats, payload);
   }
 
   async function main() {
@@ -246,13 +358,14 @@
       return;
     }
     if (payload.st) {
-      $('badge').textContent = 'Liftia Store';
+      $('hero-badge').textContent = T.storeBadge;
+      $('hero-badge').hidden = false;
       fail(T.store);
       return;
     }
     var names = null;
     try {
-      var res = await fetch('/liftia/menu/exercise-names.json', { cache: 'force-cache' });
+      var res = await fetch(BASE + 'exercise-names.json', { cache: 'force-cache' });
       if (res.ok) names = await res.json();
     } catch (e) { /* 名前が引けなくても中身は出す */ }
     render(payload, names);

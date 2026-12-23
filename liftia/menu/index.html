@@ -2,78 +2,62 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<!-- メニューの中身は # の後ろ（サーバーへ送られない）。このページはその場で展開して表示するだけで、
-     どこにも送らない。外部の読み込み・解析タグを足さないこと（CSP で塞いである）。 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<!-- Liftia で共有されたメニューのページ。見た目はアプリのメニュー詳細に合わせ、スタジオのサイトの
+     デザイン（/assets/site.css）は使わない。共有された人が「何のサイト？」と戸惑わないように。
+     メニューの中身は # の後ろ（サーバーへ送られない）。その場で展開して表示するだけで、どこにも送らない。
+     外部の読み込み・解析タグを足さないこと（CSP で塞いである）。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<title>Liftia のメニュー | Mochido Studio</title>
+<title>Liftia のメニュー</title>
 <meta name="description" content="Liftia で共有されたワークアウトのメニューです。">
-<meta name="theme-color" content="#1c1b26">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Mochido Studio">
+<meta property="og:site_name" content="Liftia">
 <meta property="og:title" content="Liftia のメニュー / Liftia template">
 <meta property="og:description" content="Liftia で共有されたワークアウトのメニューです。 / A workout template shared from Liftia.">
-<!-- 共有したリンクのプレビュー（LINE・メッセージなど）にはスタジオのドーナツではなく Liftia の絵を出す。 -->
+<!-- 共有したリンクのプレビュー（LINE・メッセージなど）には Liftia の絵を出す。 -->
 <meta property="og:image" content="https://mochidostudio.com/liftia/menu/og-liftia-menu.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Liftia">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/assets/site.css">
 <link rel="icon" href="/liftia/menu/apple-touch-icon.png" type="image/png">
 <link rel="apple-touch-icon" href="/liftia/menu/apple-touch-icon.png">
-<style>
-.menu-page main { padding-top: 28px; }
-.menu-head h1 { margin: 6px 0 4px; font-size: 1.7rem; line-height: 1.35; }
-.menu-meta { color: var(--sub); font-size: .9rem; margin: 0; }
-.menu-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 8px; }
-.menu-actions .button[aria-disabled="true"] { opacity: .55; pointer-events: none; }
-.menu-hint { color: var(--sub); font-size: .8rem; margin: 6px 0 0; }
-.block { margin: 18px 0; }
-.block-label { display: inline-block; font-size: .75rem; font-weight: 700; color: var(--accent); background: var(--pink-soft); border-radius: 99px; padding: 2px 10px; margin-bottom: 8px; }
-.block.superset { border-left: 3px solid var(--pink); padding-left: 12px; }
-.ex { padding: 16px 18px; margin: 10px 0; background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
-.ex h2 { font-size: 1.05rem; margin: 0; line-height: 1.4; }
-.ex-sub { color: var(--sub); font-size: .8rem; margin: 2px 0 8px; }
-.sets { list-style: none; margin: 0; padding: 0; font-size: .92rem; }
-.sets li { display: flex; gap: 10px; padding: 5px 0; border-top: 1px solid var(--line); }
-.sets li:first-child { border-top: 0; }
-.set-no { min-width: 2.2em; color: var(--sub); font-variant-numeric: tabular-nums; }
-.set-tag { font-size: .72rem; font-weight: 700; color: var(--accent); }
-.set-val { font-variant-numeric: tabular-nums; }
-.notice { padding: 18px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
-[hidden] { display: none !important; }
-</style>
+<link rel="stylesheet" href="/liftia/menu/menu.css">
 </head>
-<body class="product-page menu-page">
-<header class="site-header"><div class="wrap">
-<a class="brand" href="/">Mochido Studio</a>
-</div></header>
+<body>
+<header class="topbar">
+  <span class="brand"><img src="/liftia/menu/apple-touch-icon.png" alt="" width="28" height="28">Liftia</span>
+  <span class="topbar-note" id="topbar-note">共有されたメニュー</span>
+</header>
 
-<main id="main"><div class="wrap">
-<section class="menu-head">
-<span class="badge" id="badge">Liftia</span>
-<h1 id="title">Liftia のメニュー</h1>
-<p class="menu-meta" id="meta"></p>
-<div class="menu-actions">
-<a class="button" id="open-app" href="liftia://menu">アプリで開く</a>
-<a class="button button-secondary" id="app-store" aria-disabled="true">App Store（準備中）</a>
-</div>
-<p class="menu-hint" id="hint">アプリが開かないときは「アプリで開く」を押してください。</p>
-</section>
+<main>
+  <section class="hero" id="hero">
+    <div class="hero-art" id="hero-art"></div>
+    <div class="hero-text">
+      <p class="hero-badge" id="hero-badge" hidden></p>
+      <h1 id="title">Liftia のメニュー</h1>
+    </div>
+  </section>
 
-<div id="notice" class="notice" hidden></div>
-<div id="blocks"></div>
-<noscript><p class="notice">メニューを表示するには JavaScript をオンにしてください。 / Turn on JavaScript to see this template.</p></noscript>
-</div></main>
+  <section class="stats" id="stats" hidden></section>
+  <p class="weights-note" id="weights-note" hidden></p>
 
-<footer class="site-footer"><div class="wrap">
-<a class="brand" href="/">Mochido Studio</a>
-<p class="copyright">&copy; 2026 Mochido Studio</p>
-</div></footer>
+  <div id="notice" class="notice" hidden></div>
+  <div id="blocks" class="blocks"></div>
+  <noscript><p class="notice">メニューを表示するには JavaScript をオンにしてください。 / Turn on JavaScript to see this template.</p></noscript>
+
+  <footer class="credit">Liftia · © 2026 Mochido Studio</footer>
+</main>
+
+<nav class="actionbar">
+  <a class="open-app" id="open-app" href="liftia://menu">アプリで開く</a>
+  <p class="store-note" id="store-note">App Store で近日公開</p>
+</nav>
 <script src="/liftia/menu/menu.js"></script>
 </body>
 </html>
