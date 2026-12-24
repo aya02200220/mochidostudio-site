@@ -35,7 +35,8 @@
     weightsOff: '重量は入っていません。アプリで開くと、あなたの記録と設定から入ります。',
     superset: 'スーパーセット', circuit: 'サーキット', rounds: function (n) { return n + ' 周'; },
     cols: { set: 'セット', rest: 'レスト', weight: '重量', reps: '回数', duration: '時間', distance: '距離', speed: '速度', rpe: 'RPE' },
-    perHand: '片手', custom: '自作種目', storeBadge: 'Liftia ストア',
+    perHand: '× 2', custom: '自作種目',
+    perHandNote: function (e) { return '重量は片手あたりです。' + ({ dumbbell: 'ダンベル', kettlebell: 'ケトルベル' }[e] || 'おもり') + 'を 2 個持ちます。'; }, storeBadge: 'Liftia ストア',
     kinds: { warmup: 'W', drop: 'D', failure: 'F', cooldown: 'C' },
     kindNames: { warmup: 'ウォームアップ', drop: 'ドロップ', failure: '限界', cooldown: 'クールダウン' },
     store: 'Liftia ストアのメニューです。アプリで開くと、ストアのこのメニューが開きます。',
@@ -54,7 +55,8 @@
     weightsOff: 'Weights aren’t included. Open it in the app to fill them in from your records and settings.',
     superset: 'Superset', circuit: 'Circuit', rounds: function (n) { return n + (n === 1 ? ' round' : ' rounds'); },
     cols: { set: 'SET', rest: 'REST', weight: 'WEIGHT', reps: 'REPS', duration: 'TIME', distance: 'DIST', speed: 'SPEED', rpe: 'RPE' },
-    perHand: 'each', custom: 'Custom exercise', storeBadge: 'Liftia Store',
+    perHand: '× 2', custom: 'Custom exercise',
+    perHandNote: function (e) { return 'Weight per hand — use two ' + ({ dumbbell: 'dumbbells', kettlebell: 'kettlebells' }[e] || 'weights') + '.'; }, storeBadge: 'Liftia Store',
     kinds: { warmup: 'W', drop: 'D', failure: 'F', cooldown: 'C' },
     kindNames: { warmup: 'Warm-up', drop: 'Drop', failure: 'Failure', cooldown: 'Cool-down' },
     store: 'This is a template from the Liftia Store. Open it in the app to see it in the Store.',
@@ -304,6 +306,10 @@
       // 総重量：アプリと同じく本番セットだけ・アシストは数えない
       if (!assisted && set.k !== 'warmup' && num(set.w) !== null && num(set.r) !== null) stats.volume += set.w / 1000 * set.r;
     });
+    // 片手あたり：表の数字は 1 個ぶん。2 個持つことを表の下に書く（アプリの「片手あたり」と同じ意味）
+    var perHandShown = item.wm === 'perHand' && columns.indexOf('weight') >= 0 &&
+      sets.some(function (set) { return num(set.w) !== null; });
+    if (perHandShown) table.appendChild(el('p', 'table-note', T.perHandNote(item.e)));
     card.appendChild(table);
     return card;
   }
@@ -365,7 +371,7 @@
     }
     var names = null;
     try {
-      var res = await fetch(BASE + 'exercise-names.json', { cache: 'force-cache' });
+      var res = await fetch(BASE + 'exercise-names.json?v=2', { cache: 'no-cache' });
       if (res.ok) names = await res.json();
     } catch (e) { /* 名前が引けなくても中身は出す */ }
     render(payload, names);
