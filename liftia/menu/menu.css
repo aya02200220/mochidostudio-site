@@ -16,7 +16,6 @@
   --ink: #16161d; --sub: #6e6e78; --faint: #9a9aa4;
   --accent: #4b4fd6; --badge: #e9e9fb;
   --hero-from: #2c2f86; --hero-to: #8a3e86;
-  --bar: #f2f2f7e6;
   --button-from: #2f318f; --button-to: #2b8597;
 }
 @media (prefers-color-scheme: dark) {
@@ -24,7 +23,6 @@
     --bg: #000000; --card: #0f0f13; --panel: #1c1c22; --line: #2a2a32;
     --ink: #f4f4f7; --sub: #a3a3ad; --faint: #75757f;
     --accent: #8b8eff; --badge: #2a2b52;
-    --bar: #000000d9;
   }
 }
 * { box-sizing: border-box; }
@@ -47,7 +45,7 @@ img { display: block; max-width: 100%; }
 .brand img { width: 28px; height: 28px; border-radius: 7px; }
 .topbar-note { color: var(--sub); font-size: .8rem; }
 
-main { max-width: 640px; margin: 0 auto; padding: 0 16px calc(150px + env(safe-area-inset-bottom)); }
+main { max-width: 640px; margin: 0 auto; padding: 0 16px calc(96px + env(safe-area-inset-bottom)); }
 
 /* 見出し（写真＋題名） */
 .hero {
@@ -122,19 +120,20 @@ main { max-width: 640px; margin: 0 auto; padding: 0 16px calc(150px + env(safe-a
 .notice { margin: 18px 0; padding: 18px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; }
 .credit { margin: 28px 0 0; text-align: center; color: var(--faint); font-size: .72rem; }
 
-/* 下のボタン（アプリの START と同じ位置・形） */
+/* 下のボタン（アプリの START と同じ位置・形）。
+   帯で塗らない：Safari の下のバーの分まで帯になって画面の 5 分の 1 を使っていた（2026-12-24 ユーザー指摘）。
+   ボタンだけを浮かせて、周りは中身が見えるようにする。 */
 .actionbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
-  padding: 12px 24px max(14px, env(safe-area-inset-bottom));
-  background: var(--bar); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-  border-top: 1px solid var(--line); text-align: center;
+  padding: 0 24px max(12px, calc(env(safe-area-inset-bottom) + 4px));
+  pointer-events: none;
 }
 .open-app {
   display: flex; align-items: center; justify-content: center; gap: 10px;
   max-width: 420px; height: 58px; margin: 0 auto; border-radius: 99px;
   background: linear-gradient(90deg, var(--button-from), var(--button-to)); color: #fff;
   font-size: 1.08rem; font-weight: 700; text-decoration: none; letter-spacing: .02em;
+  pointer-events: auto; box-shadow: 0 8px 24px rgba(20, 18, 60, .28);
 }
 .open-app::before { content: ""; border-left: 13px solid #fff; border-top: 8px solid transparent; border-bottom: 8px solid transparent; }
 .open-app:active { transform: scale(.98); }
-.store-note { margin: 7px 0 0; color: var(--sub); font-size: .74rem; }

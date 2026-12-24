@@ -29,7 +29,7 @@
   var ja = /^ja\b/i.test(lang);
   var T = ja ? {
     pageTitle: 'Liftia のメニュー', untitled: '共有されたメニュー', shared: '共有されたメニュー',
-    openApp: 'アプリで開く', storeNote: 'App Store で近日公開',
+    openApp: 'アプリで開く',
     exercises: '種目', sets: 'セット', volume: '総重量',
     setsCount: function (n) { return n + ' セット'; },
     weightsOff: '重量は入っていません。アプリで開くと、あなたの記録と設定から入ります。',
@@ -49,7 +49,7 @@
     equipment: { barbell: 'バーベル', dumbbell: 'ダンベル', machine: 'マシン', cable: 'ケーブル', bodyweight: '自重', band: 'バンド', kettlebell: 'ケトルベル', smithMachine: 'スミスマシン', cardio: '有酸素', other: 'その他' }
   } : {
     pageTitle: 'Liftia template', untitled: 'Shared Template', shared: 'Shared template',
-    openApp: 'Open in Liftia', storeNote: 'Coming soon to the App Store',
+    openApp: 'Open in Liftia',
     exercises: 'exercises', sets: 'sets', volume: 'volume',
     setsCount: function (n) { return n + (n === 1 ? ' set' : ' sets'); },
     weightsOff: 'Weights aren’t included. Open it in the app to fill them in from your records and settings.',
@@ -85,7 +85,6 @@
   $('title').textContent = T.pageTitle;
   $('topbar-note').textContent = T.shared;
   $('open-app').textContent = T.openApp;
-  $('store-note').textContent = T.storeNote;
 
   function fail(message) {
     var n = $('notice');
