@@ -30,6 +30,11 @@
   var T = ja ? {
     pageTitle: 'Liftia のメニュー', untitled: '共有されたメニュー', shared: '共有されたメニュー',
     sharedRecord: '共有されたワークアウト',
+    sharedRoutine: '共有されたルーティン',
+    routineBadge: function (n) { return 'ルーティン · メニュー ' + n + ' 個'; },
+    menus: 'メニュー',
+    storeMenu: 'Liftia ストアのメニューです。アプリで開くと、ストアから追加できます。',
+    packageRoutine: 'Liftia ストアのパッケージのルーティンです。アプリで開くと、ストアのこのパッケージが開きます。',
     recordBadge: function (date, minutes) { return date + 'のワークアウト' + (minutes ? ' · ' + minutes + '分' : ''); },
     openApp: 'アプリで開く',
     exercises: '種目', sets: 'セット', volume: '総重量',
@@ -52,6 +57,11 @@
   } : {
     pageTitle: 'Liftia template', untitled: 'Shared Template', shared: 'Shared template',
     sharedRecord: 'Shared workout',
+    sharedRoutine: 'Shared routine',
+    routineBadge: function (n) { return 'Routine · ' + n + (n === 1 ? ' template' : ' templates'); },
+    menus: 'templates',
+    storeMenu: 'A template from the Liftia Store. Open it in the app to add it from the Store.',
+    packageRoutine: 'A routine from a Liftia Store package. Open it in the app to see the package in the Store.',
     recordBadge: function (date, minutes) { return 'Workout on ' + date + (minutes ? ' · ' + minutes + ' min' : ''); },
     openApp: 'Open in Liftia',
     exercises: 'exercises', sets: 'sets', volume: 'volume',
@@ -351,7 +361,13 @@
     }
 
     var stats = { items: 0, sets: 0, volume: 0 };
-    var root = $('blocks');
+    renderBlocks(blocks, $('blocks'), names, customs, stats);
+
+    if (stats.items === 0) { fail(T.empty); return; }
+    renderStats(stats, payload);
+  }
+
+  function renderBlocks(blocks, root, names, customs, stats) {
     blocks.forEach(function (block) {
       if (!block || !Array.isArray(block.i)) return;
       var linked = (block.k === 'ss' || block.k === 'c') && block.i.length > 1;
@@ -362,15 +378,57 @@
         group.appendChild(el('div', 'group-label', label));
       }
       block.i.forEach(function (item) {
-        if (!item || stats.items >= MAX_ITEMS) return;
+        if (!item || stats.items >= (stats.max || MAX_ITEMS)) return;
         stats.items++;
         group.appendChild(renderCard(item, names, customs, stats));
       });
       root.appendChild(group);
     });
+  }
 
-    if (stats.items === 0) { fail(T.empty); return; }
-    renderStats(stats, payload);
+  // ルーティン（`rt`）。メニューを並び順に、番号付きの見出しで並べる。ストアのメニューは配信 ID だけ
+  // （中身はアプリで開いたときにストアから）。パッケージ由来（`rt.p`）は中身を持たない。
+  var MAX_ROUTINE_MENUS = 20;
+  function renderRoutine(payload, names) {
+    var rt = payload.rt;
+    var title = str(rt.n, 120) || T.untitled;
+    $('title').textContent = title;
+    document.title = title + ' | Liftia';
+    $('topbar-note').textContent = T.sharedRoutine;
+    if (typeof rt.p === 'string') {
+      $('hero-badge').textContent = T.storeBadge;
+      $('hero-badge').hidden = false;
+      fail(T.packageRoutine);
+      return;
+    }
+    var menus = Array.isArray(rt.m) ? rt.m.slice(0, MAX_ROUTINE_MENUS) : [];
+    $('hero-badge').textContent = T.routineBadge(menus.length);
+    $('hero-badge').hidden = false;
+
+    var customs = {};
+    (Array.isArray(payload.x) ? payload.x : []).forEach(function (c) {
+      if (c && typeof c.id === 'string') customs[c.id.toUpperCase()] = c;
+    });
+    var stats = { items: 0, sets: 0, volume: 0, max: 200 };
+    var root = $('blocks');
+    menus.forEach(function (menu, index) {
+      if (!menu || typeof menu !== 'object') return;
+      var section = el('section', 'routine-menu');
+      var head = el('div', 'routine-head');
+      head.appendChild(el('span', 'routine-no', String(index + 1)));
+      head.appendChild(el('h2', 'routine-title', menu.st ? T.storeBadge : (str(menu.t, 60) || T.untitled)));
+      section.appendChild(head);
+      if (menu.st) {
+        section.appendChild(el('p', 'routine-store', T.storeMenu));
+      } else {
+        var inner = el('div', 'blocks');
+        renderBlocks(Array.isArray(menu.b) ? menu.b : [], inner, names, customs, stats);
+        section.appendChild(inner);
+      }
+      root.appendChild(section);
+    });
+    if (menus.length === 0) { fail(T.empty); return; }
+    if (stats.items > 0) renderStats(stats, payload);
   }
 
   async function main() {
@@ -385,6 +443,15 @@
     } catch (e) {
       var kind = e && e.message;
       fail(kind === 'large' ? T.large : kind === 'update' ? T.update : kind === 'unsupported' ? T.unsupported : kind === 'empty' ? T.empty : T.broken);
+      return;
+    }
+    if (payload.rt && typeof payload.rt === 'object') {
+      var routineNames = null;
+      try {
+        var r = await fetch(BASE + 'exercise-names.json?v=2', { cache: 'no-cache' });
+        if (r.ok) routineNames = await r.json();
+      } catch (e) { /* 名前が引けなくても中身は出す */ }
+      renderRoutine(payload, routineNames);
       return;
     }
     if (payload.st) {
