@@ -29,6 +29,8 @@
   var ja = /^ja\b/i.test(lang);
   var T = ja ? {
     pageTitle: 'Liftia のメニュー', untitled: '共有されたメニュー', shared: '共有されたメニュー',
+    sharedRecord: '共有されたワークアウト',
+    recordBadge: function (date, minutes) { return date + 'のワークアウト' + (minutes ? ' · ' + minutes + '分' : ''); },
     openApp: 'アプリで開く',
     exercises: '種目', sets: 'セット', volume: '総重量',
     setsCount: function (n) { return n + ' セット'; },
@@ -49,6 +51,8 @@
     equipment: { barbell: 'バーベル', dumbbell: 'ダンベル', machine: 'マシン', cable: 'ケーブル', bodyweight: '自重', band: 'バンド', kettlebell: 'ケトルベル', smithMachine: 'スミスマシン', cardio: '有酸素', other: 'その他' }
   } : {
     pageTitle: 'Liftia template', untitled: 'Shared Template', shared: 'Shared template',
+    sharedRecord: 'Shared workout',
+    recordBadge: function (date, minutes) { return 'Workout on ' + date + (minutes ? ' · ' + minutes + ' min' : ''); },
     openApp: 'Open in Liftia',
     exercises: 'exercises', sets: 'sets', volume: 'volume',
     setsCount: function (n) { return n + (n === 1 ? ' set' : ' sets'); },
@@ -211,6 +215,21 @@
 
   // MARK: 描画
 
+  // ワークアウトの記録（`rc`）。日付と時間だけが入っている（時刻は入っていない＝アプリの SharedMenuPayload の頭注）。
+  // 日付は "2026-12-25" の形だけを受け付け、暦にない日付は出さない。
+  function recordLabel(rc) {
+    if (!rc || typeof rc.d !== 'string') return null;
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(rc.d);
+    if (!m) return null;
+    var y = +m[1], mo = +m[2], d = +m[3];
+    var date = new Date(Date.UTC(y, mo - 1, d));
+    if (date.getUTCFullYear() !== y || date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return null;
+    var text = ja ? mo + '月' + d + '日'
+      : date.toLocaleDateString(lang, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+    var minutes = num(rc.m);
+    return T.recordBadge(text, minutes !== null && minutes > 0 && minutes <= 1440 ? Math.round(minutes) : null);
+  }
+
   function renderHero(payload, names) {
     var photo = safeName(payload.im);
     if (photo && names && Array.isArray(names.ph) && names.ph.indexOf(photo) >= 0) {
@@ -324,6 +343,12 @@
     $('title').textContent = title;
     document.title = title + ' | Liftia';
     renderHero(payload, names);
+    var record = recordLabel(payload.rc);
+    if (record) {
+      $('hero-badge').textContent = record;
+      $('hero-badge').hidden = false;
+      $('topbar-note').textContent = T.sharedRecord;
+    }
 
     var stats = { items: 0, sets: 0, volume: 0 };
     var root = $('blocks');
