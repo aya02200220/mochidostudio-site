@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<!-- Liftia のお問い合わせ。アプリの「お問い合わせ」「報告する」と、App Store のサポート URL から開く。
+     # の後ろの形は support.js の頭注。送信はトップページのフォームと同じ Web3Forms（メールで届く）。
+     外部の読み込み・解析タグを足さないこと（報告する相手の名前が URL に入る。CSP でも塞いである）。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://api.web3forms.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Liftia お問い合わせ</title>
+<meta name="description" content="Liftia の使い方、不具合、ご要望、ユーザーの報告はこちらから。 / Contact Liftia support.">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Liftia">
+<meta property="og:title" content="Liftia お問い合わせ / Contact Liftia">
+<meta property="og:image" content="https://mochidostudio.com/liftia/menu/og-liftia-menu.jpg">
+<link rel="canonical" href="https://mochidostudio.com/liftia/support/">
+<link rel="icon" href="/liftia/menu/apple-touch-icon.png" type="image/png">
+<link rel="apple-touch-icon" href="/liftia/menu/apple-touch-icon.png">
+<link rel="stylesheet" href="/liftia/menu/menu.css?v=4">
+<link rel="stylesheet" href="/liftia/support/support.css?v=1">
+</head>
+<body>
+<header class="topbar">
+  <span class="brand"><img src="/liftia/menu/apple-touch-icon.png" alt="" width="28" height="28">Liftia</span>
+</header>
+
+<main>
+  <h1 class="page-title" id="title">お問い合わせ</h1>
+  <p class="lead" id="lead">なんでもお気軽にどうぞ。</p>
+
+  <form class="panel" id="form" novalidate>
+    <div class="person" id="person" hidden>
+      <span class="person-label" id="person-label">報告する相手</span>
+      <strong id="person-name"></strong>
+    </div>
+
+    <fieldset class="choices" id="topics">
+      <legend id="topics-legend">ご用件</legend>
+      <label><input type="radio" name="topic" value="question" checked><span>使い方</span></label>
+      <label><input type="radio" name="topic" value="bug"><span>不具合</span></label>
+      <label><input type="radio" name="topic" value="request"><span>ご要望</span></label>
+      <label><input type="radio" name="topic" value="report"><span>ユーザーの報告</span></label>
+      <label><input type="radio" name="topic" value="other"><span>そのほか</span></label>
+    </fieldset>
+
+    <fieldset class="choices" id="reasons" hidden>
+      <legend id="reasons-legend">報告の理由</legend>
+      <label><input type="radio" name="reason" value="name-photo" checked><span>名前・写真が不適切</span></label>
+      <label><input type="radio" name="reason" value="impersonation"><span>なりすまし</span></label>
+      <label><input type="radio" name="reason" value="harassment"><span>いやがらせ</span></label>
+      <label><input type="radio" name="reason" value="other"><span>そのほか</span></label>
+    </fieldset>
+
+    <label class="field"><span id="message-label">内容</span><textarea id="message" name="message" rows="6" maxlength="4000" required></textarea></label>
+    <p class="hint" id="hint" hidden></p>
+    <label class="field"><span id="email-label">返信先のメールアドレス</span><input id="email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="200" required></label>
+    <label class="field"><span id="name-label">お名前（なくても大丈夫です）</span><input id="name" name="name" type="text" autocomplete="name" maxlength="80"></label>
+    <input class="hp" type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+    <p class="app-info" id="app-info" hidden></p>
+    <button class="submit" type="submit" id="submit">送信する</button>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </form>
+
+  <section class="panel done" id="done" hidden>
+    <h2 id="done-title" tabindex="-1">送信しました</h2>
+    <p id="done-text">ありがとうございます。内容を確認します。</p>
+  </section>
+
+  <p class="notice-small" id="privacy">入力した内容は、フォームの送信サービス（Web3Forms）を通して Mochido Studio にメールで届きます。お返事と対応のためだけに使います。</p>
+  <p class="notice-small"><span id="mail-label">メールでも受け付けています：</span><a href="mailto:support@mochidostudio.com">support@mochidostudio.com</a></p>
+  <noscript><p class="notice">フォームを使うには JavaScript をオンにしてください。 / Turn on JavaScript to use this form.</p></noscript>
+  <footer class="credit">Liftia · © 2026 <a href="/">Mochido Studio</a></footer>
+</main>
+<script src="/liftia/support/support.js?v=1"></script>
+</body>
+</html>
